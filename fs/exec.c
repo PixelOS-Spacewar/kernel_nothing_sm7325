@@ -1211,6 +1211,9 @@ no_thread_group:
 	tsk->exit_signal = SIGCHLD;
 
 #ifdef CONFIG_POSIX_TIMERS
+	spin_lock_irq(lock);
+	posix_cpu_timers_exit(tsk);
+	spin_unlock_irq(lock);
 	exit_itimers(sig);
 	flush_itimer_signals();
 #endif
@@ -1818,7 +1821,7 @@ static int __do_execve_file(int fd, struct filename *filename,
 		 * inaccessible after exec. Relies on having exclusive access to
 		 * current->files (due to unshare_files above).
 		 */
-		if (close_on_exec(fd, rcu_dereference_raw(current->files->fdt)))
+		if (get_close_on_exec(fd))
 			bprm->interp_flags |= BINPRM_FLAGS_PATH_INACCESSIBLE;
 		bprm->filename = pathbuf;
 	}
